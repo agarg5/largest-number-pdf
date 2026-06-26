@@ -42,7 +42,7 @@ LARGEST RAW NUMBER
 LARGEST SCALE-ADJUSTED NUMBER
   30,704,100,000   = 30,704.1 x 1,000,000
   page 13, token '30,704.1'
-  scale: page banner 'Millions)' above (p.13)
+  scale: page banner 'Millions' above (p.13)
   context: Total Revenue T 28,239.2 29,176.6 30,704.1
 ```
 

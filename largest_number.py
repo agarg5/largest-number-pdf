@@ -266,8 +266,11 @@ def extract_doc(doc):
                 factor = cue_factor(word)
                 if factor is not None:
                     kind = "banner" if is_banner else "inline"
+                    # Strip surrounding punctuation so the label reads cleanly in
+                    # the report ("Millions" not "Millions)" from "(in Millions)").
+                    label = re.sub(r"^\W+|\W+$", "", word)
                     cues.append(Cue(factor, kind, is_money, pno + 1,
-                                    x0, y0, x1, y1, word))
+                                    x0, y0, x1, y1, label))
 
     if total_words == 0:
         sys.exit(

@@ -112,6 +112,17 @@ def test_millions_banner_scales_table_values():
     assert adj == 30704.1 * 1_000_000          # 30,704,100,000
 
 
+def test_scale_label_is_clean():
+    # The cue label in the report should not carry the banner's punctuation,
+    # e.g. "Millions" not "Millions)" from "(Dollars in Millions)".
+    numbers = scaled([
+        (72, "(Dollars in Millions)"),
+        (100, "Total Revenue   30,704.1"),
+    ])
+    src = by_value(numbers, 30704.1).scale_src
+    assert "Millions)" not in src and "'Millions'" in src
+
+
 def test_count_row_not_scaled_by_dollar_banner():
     # End Strength is a headcount; the millions banner must NOT touch it.
     _, adj = maxima([
