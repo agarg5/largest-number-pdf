@@ -1,0 +1,11 @@
+# Large comparison docs used only for the generalization test (see README).
+test_docs/
+
+# Scratch
+__pycache__/
+*.pyc
+instructions.txt
+
+# Sample document (downloaded per README, not committed)
+FY25_Air_Force_Working_Capital_Fund.pdf
+*.pdf
