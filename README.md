@@ -89,6 +89,13 @@ it. Three classes are detected and left unscaled:
 - **Dollar ranges/thresholds** — `"$250,000 - $4,000,000"` is a descriptor
   written in absolute dollars, not a millions-denominated table value.
 
+And one guard against an inflated **raw** max:
+
+- **Identifier codes** — a bare run of digits with no separators and no `$`
+  (document numbers, stock numbers, program-element codes) is treated as an
+  identifier, not a quantity. Years (`1900`–`2100`) and runs of `ID_MIN_DIGITS`+
+  digits are dropped; a genuine amount that large is written with separators.
+
 Plus two doc-agnostic sanity checks in the output: the adjusted max can never be
 less than the raw max, and a warning fires if the winner is a tiny number scaled
 up enormously (the signature of a mis-scaling bug).
@@ -118,6 +125,19 @@ and is *not* committed here to keep the repo small.
 - **Scanned PDFs** (no text layer) aren't handled; the tool detects this and
   tells you OCR is needed rather than returning a silently wrong answer.
 - Unit words are English only (`thousand`/`million`/`billion`/`trillion`).
+
+## Tests
+
+```bash
+python3 test_largest_number.py     # built-in runner, no extra deps
+pytest test_largest_number.py      # if you have pytest
+```
+
+`test_largest_number.py` covers number parsing (grouping, currency, accounting
+negatives, suffixes, year/identifier rejection) and the scaling logic against
+tiny in-memory PDFs — millions banner, count-row guard, `$`-marked quantity
+column, inline trillion, dollar-range descriptor, and identifier codes — so it
+runs without needing the large source PDF on disk.
 
 ## Tuning knobs
 

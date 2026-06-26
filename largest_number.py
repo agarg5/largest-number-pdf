@@ -88,6 +88,13 @@ COUNT_RE = re.compile(
 # Bare 4-digit integers in this range are treated as years, not quantities.
 YEAR_RANGE = (1900, 2100)
 
+# A bare run of digits (no thousands separators, no decimal, no "$") this long
+# is treated as an identifier -- a document/contract number, stock number (NSN),
+# program code, etc. -- not a quantity. Any genuine amount this large is written
+# with separators in a formal document, so a bare 12-digit run is almost never a
+# value we want to win "largest raw". This generalises the year rule above.
+ID_MIN_DIGITS = 7
+
 # A same-line inline cue must sit within this many points of the number to
 # govern it (roughly a few words); banners on the same line have no such limit.
 INLINE_MAX_GAP = 80.0
@@ -178,9 +185,16 @@ def parse_number(token: str):
             return None  # trailing letters that aren't a known unit -> not numeric
         inline_scale = SUFFIX_SCALES[suffix]
 
-    # Bare integers that look like calendar years are identifiers, not amounts.
+    # Bare integers (no separators, no decimal) are suspicious: a genuine amount
+    # this shape would normally be grouped. Two classes are dropped as
+    # identifiers rather than quantities:
+    #   - values in the calendar-year range (1900-2100), and
+    #   - long code-like runs (>= ID_MIN_DIGITS): document/stock/program numbers.
+    # A "$"-prefixed token is exempt -- the currency mark makes it an amount.
     if inline_scale == 1.0 and "." not in grouped and "," not in grouped:
         if YEAR_RANGE[0] <= value <= YEAR_RANGE[1]:
+            return None
+        if "$" not in token and len(grouped) >= ID_MIN_DIGITS:
             return None
 
     if token[:1] in "([":  # accounting negative
@@ -218,8 +232,20 @@ def visual_rows(words):
 
 
 def extract(pdf_path: str):
-    """Walk the PDF once, returning (numbers, cues)."""
+    """Open the PDF and return (numbers, cues)."""
     doc = fitz.open(pdf_path)
+    try:
+        return extract_doc(doc)
+    finally:
+        doc.close()
+
+
+def extract_doc(doc):
+    """Walk an open PyMuPDF document once, returning (numbers, cues).
+
+    Split out from extract() so tests can feed a small in-memory document
+    instead of needing a file on disk.
+    """
     numbers, cues = [], []
     total_words = 0
 
@@ -243,7 +269,6 @@ def extract(pdf_path: str):
                     cues.append(Cue(factor, kind, is_money, pno + 1,
                                     x0, y0, x1, y1, word))
 
-    doc.close()
     if total_words == 0:
         sys.exit(
             "No text extracted -- this PDF is likely scanned images with no text "
